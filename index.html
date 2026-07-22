@@ -576,7 +576,7 @@
       position: fixed;
       inset: 0;
       z-index: 100;
-      background: rgba(0, 0, 0, 0.7);
+      background: rgba(0, 0, 0, 0.75);
       backdrop-filter: blur(8px);
       display: flex;
       align-items: center;
@@ -586,7 +586,7 @@
 
     .modal-card {
       width: 100%;
-      max-width: 600px;
+      max-width: 620px;
       max-height: 90vh;
       overflow-y: auto;
       padding: 2rem;
@@ -605,6 +605,7 @@
       border: none;
       color: var(--text-secondary);
       cursor: pointer;
+      font-size: 1.25rem;
     }
 
     @media print {
@@ -781,6 +782,171 @@
             <div style={{ fontSize: '2.5rem', fontWeight: 'bold', border: '2px solid #000', padding: '0.2rem 1.5rem', borderRadius: '6px' }}>
               {gradeInfo.grade}
             </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Settings Modal Component
+    function SettingsModal({ settings, onSave, onClose }) {
+      const [form, setForm] = useState({ ...settings });
+      const [activeTab, setActiveTab] = useState('weights');
+      const [copied, setCopied] = useState(false);
+
+      const handleWeightChange = (key, val) => {
+        const num = Math.max(0, Number(val) || 0);
+        setForm(prev => ({ ...prev, weights: { ...prev.weights, [key]: num } }));
+      };
+
+      const handleGradeScaleChange = (index, field, val) => {
+        const newScale = [...form.gradeScale];
+        newScale[index] = { ...newScale[index], [field]: field === 'min' ? Number(val) : val };
+        setForm(prev => ({ ...prev, gradeScale: newScale }));
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        onSave(form);
+        onClose();
+      };
+
+      const totalWeight = Object.values(form.weights).reduce((a, b) => a + b, 0);
+
+      const gasSnippetCode = `function doGet(e) {
+  var action = e ? e.parameter.action : 'getStudents';
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = sheet.getDataRange().getValues();
+  if (action === 'getStudents') {
+    var students = [];
+    for (var i = 1; i < data.length; i++) {
+      students.push({
+        id: String(data[i][0]),
+        prefix: String(data[i][1] || ''),
+        firstName: String(data[i][2] || ''),
+        lastName: String(data[i][3] || ''),
+        classRoom: String(data[i][4] || ''),
+        number: String(data[i][5] || ''),
+        preMidterm: Number(data[i][6]) || 0,
+        midterm: Number(data[i][7]) || 0,
+        postMidterm: Number(data[i][8]) || 0,
+        final: Number(data[i][9]) || 0
+      });
+    }
+    return ContentService.createTextOutput(JSON.stringify({ status: 'success', data: students })).setMimeType(ContentService.MimeType.JSON);
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: 'Invalid Action' })).setMimeType(ContentService.MimeType.JSON);
+}`;
+
+      const copySnippet = () => {
+        navigator.clipboard.writeText(gasSnippetCode);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      };
+
+      return (
+        <div className="modal-overlay">
+          <div className="glass-card modal-card">
+            <div className="modal-header">
+              <h2 style={{ fontSize: '1.25rem', fontWeight: '700' }}>⚙️ ตั้งค่าระบบและสัดส่วนคะแนน</h2>
+              <button className="modal-close" onClick={onClose}>✖</button>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem', flexWrap: 'wrap' }}>
+              <button className={`mode-btn ${activeTab === 'weights' ? 'active' : ''}`} onClick={() => setActiveTab('weights')}>สัดส่วนคะแนน</button>
+              <button className={`mode-btn ${activeTab === 'scale' ? 'active' : ''}`} onClick={() => setActiveTab('scale')}>เกณฑ์ตัดเกรด</button>
+              <button className={`mode-btn ${activeTab === 'general' ? 'active' : ''}`} onClick={() => setActiveTab('general')}>ข้อมูลทั่วไป & PIN</button>
+              <button className={`mode-btn ${activeTab === 'api' ? 'active' : ''}`} onClick={() => setActiveTab('api')}>เชื่อมต่อ Apps Script</button>
+            </div>
+
+            <form onSubmit={handleSubmit}>
+              {activeTab === 'weights' && (
+                <div>
+                  <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>กำหนดสัดส่วนคะแนนเต็มในแต่ละหมวดหมู่ (ผลรวมควรเท่ากับ 100 คะแนน)</p>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+                    <div>
+                      <label style={{ fontSize: '0.85rem', fontWeight: '600' }}>1. คะแนนเก็บก่อนกลางภาค:</label>
+                      <input type="number" className="search-input" value={form.weights.preMidterm} onChange={(e) => handleWeightChange('preMidterm', e.target.value)} />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '0.85rem', fontWeight: '600' }}>2. คะแนนสอบกลางภาค:</label>
+                      <input type="number" className="search-input" value={form.weights.midterm} onChange={(e) => handleWeightChange('midterm', e.target.value)} />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '0.85rem', fontWeight: '600' }}>3. คะแนนเก็บหลังกลางภาค:</label>
+                      <input type="number" className="search-input" value={form.weights.postMidterm} onChange={(e) => handleWeightChange('postMidterm', e.target.value)} />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '0.85rem', fontWeight: '600' }}>4. คะแนนสอบปลายภาค:</label>
+                      <input type="number" className="search-input" value={form.weights.final} onChange={(e) => handleWeightChange('final', e.target.value)} />
+                    </div>
+                  </div>
+                  <div style={{ padding: '0.75rem 1rem', borderRadius: 'var(--radius-md)', background: totalWeight === 100 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)', color: totalWeight === 100 ? 'var(--accent-emerald)' : 'var(--accent-rose)', fontWeight: 'bold' }}>
+                    รวมคะแนนเต็มทั้ง 4 หมวด: {totalWeight} / 100 คะแนน {totalWeight !== 100 && '(กรุณาปรับให้รวมได้ 100)'}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'scale' && (
+                <div>
+                  <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>ปรับช่วงเกณฑ์คะแนนขั้นต่ำสำหรับแต่ละระดับเกรด (0 - 4.0)</p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxHeight: '280px', overflowY: 'auto' }}>
+                    {form.gradeScale.map((tier, idx) => (
+                      <div key={tier.grade} style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                        <div style={{ width: '80px', fontWeight: 'bold', color: tier.color }}>เกรด {tier.grade}</div>
+                        <div style={{ flex: 1 }}>
+                          <input type="text" className="search-input" value={tier.label} onChange={(e) => handleGradeScaleChange(idx, 'label', e.target.value)} style={{ padding: '0.4rem 0.75rem', fontSize: '0.85rem' }} />
+                        </div>
+                        <div style={{ width: '110px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>ขั้นต่ำ:</span>
+                          <input type="number" className="search-input" value={tier.min} onChange={(e) => handleGradeScaleChange(idx, 'min', e.target.value)} style={{ padding: '0.4rem 0.5rem', fontSize: '0.85rem', textAlign: 'center' }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'general' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  <div>
+                    <label style={{ fontSize: '0.85rem', fontWeight: '600' }}>ชื่อสถานศึกษา:</label>
+                    <input type="text" className="search-input" value={form.schoolName} onChange={(e) => setForm({ ...form, schoolName: e.target.value })} />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '0.85rem', fontWeight: '600' }}>ชื่อรายวิชา:</label>
+                    <input type="text" className="search-input" value={form.subjectName} onChange={(e) => setForm({ ...form, subjectName: e.target.value })} />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '0.85rem', fontWeight: '600' }}>ปีการศึกษา:</label>
+                    <input type="text" className="search-input" value={form.academicYear} onChange={(e) => setForm({ ...form, academicYear: e.target.value })} />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '0.85rem', fontWeight: '600' }}>รหัสผ่าน PIN สำหรับครูผู้สอน:</label>
+                    <input type="password" className="search-input" value={form.teacherPin} onChange={(e) => setForm({ ...form, teacherPin: e.target.value })} />
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'api' && (
+                <div>
+                  <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>วาง URL ที่ได้จากการ Deploy Web App ของ Google Apps Script</p>
+                  <div style={{ marginBottom: '1.25rem' }}>
+                    <label style={{ fontSize: '0.85rem', fontWeight: '600' }}>Google Apps Script Web App URL:</label>
+                    <input type="text" className="search-input" placeholder="https://script.google.com/macros/s/.../exec" value={form.scriptUrl} onChange={(e) => setForm({ ...form, scriptUrl: e.target.value })} />
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: '600' }}>โค้ด Apps Script สำหรับวางใน Google Sheets (`เก็บคะแนน.gsheet`):</span>
+                    <button type="button" className="btn-secondary" onClick={copySnippet} style={{ padding: '4px 10px', fontSize: '0.8rem' }}>{copied ? 'คัดลอกแล้ว!' : '📋 คัดลอกโค้ด'}</button>
+                  </div>
+                  <textarea readOnly rows={5} value={gasSnippetCode} className="search-input" style={{ width: '100%', fontFamily: 'monospace', fontSize: '0.75rem', color: 'var(--accent-cyan)' }} />
+                </div>
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
+                <button type="button" className="btn-secondary" onClick={onClose}>ยกเลิก</button>
+                <button type="submit" className="btn-primary">💾 บันทึกการตั้งค่า</button>
+              </div>
+            </form>
           </div>
         </div>
       );
@@ -1158,10 +1324,15 @@
       const [theme, setTheme] = useState('dark');
       const [students, setStudents] = useState(INITIAL_STUDENTS);
       const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+      const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
       useEffect(() => {
         document.documentElement.setAttribute('data-theme', theme);
       }, [theme]);
+
+      const handleSaveSettings = (newSettings) => {
+        setSettings(newSettings);
+      };
 
       return (
         <div className="app-container">
@@ -1180,8 +1351,12 @@
                 <button className={`mode-btn ${activeMode === 'teacher' ? 'active' : ''}`} onClick={() => setActiveMode('teacher')}>👩‍🏫 ครูผู้สอน</button>
               </div>
 
-              <button className="icon-btn" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}>
+              <button className="icon-btn" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')} title="สลับธีม สว่าง / มืด">
                 {theme === 'dark' ? '☀️' : '🌙'}
+              </button>
+
+              <button className="icon-btn" onClick={() => setIsSettingsOpen(true)} title="ตั้งค่าระบบ / สัดส่วนคะแนน">
+                ⚙️
               </button>
             </div>
           </header>
@@ -1190,13 +1365,21 @@
             {activeMode === 'student' ? (
               <StudentView students={students} settings={settings} />
             ) : (
-              <TeacherView students={students} setStudents={setStudents} settings={settings} />
+              <TeacherView students={students} setStudents={setStudents} settings={settings} onOpenSettings={() => setIsSettingsOpen(true)} />
             )}
           </main>
 
           <footer className="no-print" style={{ textAlign: 'center', padding: '1.5rem', fontSize: '0.8rem', color: 'var(--text-secondary)', borderTop: '1px solid var(--border-color)', marginTop: 'auto' }}>
             <div>{settings.schoolName} | ระบบตรวจสอบคะแนนและตัดเกรดประจำวิชา ({settings.subjectName})</div>
           </footer>
+
+          {isSettingsOpen && (
+            <SettingsModal
+              settings={settings}
+              onSave={handleSaveSettings}
+              onClose={() => setIsSettingsOpen(false)}
+            />
+          )}
         </div>
       );
     }
