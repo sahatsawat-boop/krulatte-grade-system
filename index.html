@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบดูคะแนนและตัดเกรดนักเรียน | โรงเรียนธัญบุรี</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>" />
+  <!-- Google Fonts: Prompt & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  
+  <!-- React & ReactDOM CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* Modern Glassmorphism Design System - Thanyaburi School Grade System */
+    :root {
+      --bg-primary: #0f172a;
+      --bg-secondary: #1e293b;
+      --bg-card: rgba(30, 41, 59, 0.7);
+      --bg-card-hover: rgba(51, 65, 85, 0.8);
+      --border-color: rgba(255, 255, 255, 0.1);
+      --border-glow: rgba(99, 102, 241, 0.3);
+      
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      
+      --accent-primary: #6366f1;
+      --accent-secondary: #8b5cf6;
+      --accent-cyan: #06b6d4;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      
+      --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+      --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+      --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.25);
+      
+      --glass-bg: rgba(30, 41, 59, 0.65);
+      --glass-border: 1px solid rgba(255, 255, 255, 0.12);
+      --glass-backdrop: blur(16px);
+      
+      --font-thai: 'Prompt', 'Plus Jakarta Sans', sans-serif;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 20px;
+      --radius-full: 9999px;
+      --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #f1f5f9;
+      --bg-secondary: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.85);
+      --bg-card-hover: rgba(241, 245, 249, 0.95);
+      --border-color: rgba(226, 232, 240, 0.8);
+      --border-glow: rgba(99, 102, 241, 0.2);
+      
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      
+      --glass-bg: rgba(255, 255, 255, 0.85);
+      --glass-border: 1px solid rgba(226, 232, 240, 0.9);
+      --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: var(--font-thai);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      background-image: 
+        radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.15) 0%, transparent 40%);
+      background-attachment: fixed;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .app-container {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: var(--glass-backdrop);
+      -webkit-backdrop-filter: var(--glass-backdrop);
+      border: var(--glass-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      transition: var(--transition);
+    }
+
+    .glass-card:hover {
+      border-color: var(--border-glow);
+    }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 1rem 1.5rem;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    [data-theme="light"] .navbar {
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      box-shadow: var(--shadow-glow);
+      font-size: 1.25rem;
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, #f8fafc, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    [data-theme="light"] .brand-title {
+      background: linear-gradient(90deg, #0f172a, #475569);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .mode-switcher {
+      display: flex;
+      background: var(--bg-secondary);
+      padding: 4px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-color);
+    }
+
+    .mode-btn {
+      padding: 6px 16px;
+      border-radius: var(--radius-full);
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: var(--transition);
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: white;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 2rem 1.5rem;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .search-card {
+      padding: 2.5rem 2rem;
+      text-align: center;
+      max-width: 600px;
+      margin: 2rem auto 3rem auto;
+    }
+
+    .search-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .search-desc {
+      color: var(--text-secondary);
+      margin-bottom: 1.75rem;
+      font-size: 0.95rem;
+    }
+
+    .search-input-group {
+      display: flex;
+      gap: 0.75rem;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 0.875rem 1.25rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-size: 1.1rem;
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .search-input:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+
+    .btn-primary {
+      padding: 0.875rem 1.75rem;
+      border-radius: var(--radius-md);
+      border: none;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: var(--transition);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      padding: 0.75rem 1.25rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: var(--transition);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent-primary);
+    }
+
+    .quick-tags {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1.25rem;
+    }
+
+    .tag-badge {
+      padding: 4px 12px;
+      border-radius: var(--radius-full);
+      background: rgba(99, 102, 241, 0.15);
+      color: var(--accent-primary);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .tag-badge:hover {
+      background: var(--accent-primary);
+      color: white;
+    }
+
+    .student-profile-header {
+      padding: 1.5rem 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .student-info-meta h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .student-sub-info {
+      display: flex;
+      gap: 1rem;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      margin-top: 0.25rem;
+    }
+
+    .grade-badge-huge {
+      padding: 1rem 2rem;
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 140px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .grade-badge-huge .grade-val {
+      font-size: 2.75rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .grade-badge-huge .grade-lbl {
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-top: 4px;
+      opacity: 0.9;
+    }
+
+    .grade-4 { background: rgba(16, 185, 129, 0.18); color: #10b981; border: 1px solid #10b981; }
+    .grade-35 { background: rgba(59, 130, 246, 0.18); color: #3b82f6; border: 1px solid #3b82f6; }
+    .grade-30 { background: rgba(6, 182, 212, 0.18); color: #06b6d4; border: 1px solid #06b6d4; }
+    .grade-25 { background: rgba(139, 92, 246, 0.18); color: #8b5cf6; border: 1px solid #8b5cf6; }
+    .grade-20 { background: rgba(245, 158, 11, 0.18); color: #f59e0b; border: 1px solid #f59e0b; }
+    .grade-15 { background: rgba(217, 119, 6, 0.18); color: #d97706; border: 1px solid #d97706; }
+    .grade-10 { background: rgba(249, 115, 22, 0.18); color: #f97316; border: 1px solid #f97316; }
+    .grade-0 { background: rgba(239, 68, 68, 0.18); color: #ef4444; border: 1px solid #ef4444; }
+
+    .scores-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2rem;
+    }
+
+    .score-card {
+      padding: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .score-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--accent-primary);
+    }
+
+    .score-title {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.5rem;
+    }
+
+    .score-val-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+
+    .score-big {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .score-max {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-full);
+      margin-top: 1rem;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: var(--radius-full);
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-cyan));
+      transition: width 0.6s ease;
+    }
+
+    .target-advisor-card {
+      padding: 1.75rem 2rem;
+      margin-bottom: 2rem;
+    }
+
+    .advisor-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .advisor-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--accent-amber);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .target-select-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .select-box {
+      padding: 0.6rem 1rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .advisor-status-box {
+      padding: 1rem 1.25rem;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    .teacher-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .class-filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: var(--radius-lg);
+      border: var(--glass-border);
+    }
+
+    .grade-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    .grade-table th {
+      background: rgba(15, 23, 42, 0.9);
+      padding: 1rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    [data-theme="light"] .grade-table th {
+      background: #f8fafc;
+    }
+
+    .grade-table td {
+      padding: 0.875rem 1rem;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    .grade-table tr:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .score-edit-input {
+      width: 60px;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .score-edit-input:focus {
+      border-color: var(--accent-primary);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 600px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 2rem;
+      border-radius: var(--radius-lg);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    @media print {
+      body {
+        background: white !important;
+        color: black !important;
+      }
+      .navbar, .nav-controls, .no-print, .search-card, .btn-primary, .btn-secondary, .mode-switcher {
+        display: none !important;
+      }
+      .glass-card {
+        background: none !important;
+        border: 1px solid #ccc !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .main-content {
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+    }
+
+    .print-only {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- Main Application Script (Babel Compiled React) -->
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const DEFAULT_SETTINGS = {
+      teacherPin: "1234",
+      scriptUrl: "",
+      schoolName: "โรงเรียนธัญบุรี",
+      academicYear: "2569",
+      subjectName: "เทคโนโลยีและวิทยาการคำนวณ (ว31105)",
+      teacherName: "กลุ่มสาระการเรียนรู้วิทยาศาสตร์และเทคโนโลยี",
+      weights: { preMidterm: 30, midterm: 20, postMidterm: 20, final: 30 },
+      gradeScale: [
+        { grade: "4.0", label: "ดีเยี่ยม", min: 80, color: "#10b981", badgeClass: "grade-4" },
+        { grade: "3.5", label: "ดีมาก", min: 75, color: "#3b82f6", badgeClass: "grade-35" },
+        { grade: "3.0", label: "ดี", min: 70, color: "#06b6d4", badgeClass: "grade-30" },
+        { grade: "2.5", label: "ค่อนข้างดี", min: 65, color: "#8b5cf6", badgeClass: "grade-25" },
+        { grade: "2.0", label: "ปานกลาง", min: 60, color: "#f59e0b", badgeClass: "grade-20" },
+        { grade: "1.5", label: "พอใช้", min: 55, color: "#d97706", badgeClass: "grade-15" },
+        { grade: "1.0", label: "ผ่านเกณฑ์ขั้นต่ำ", min: 50, color: "#f97316", badgeClass: "grade-10" },
+        { grade: "0", label: "ต่ำกว่าเกณฑ์", min: 0, color: "#ef4444", badgeClass: "grade-0" }
+      ]
+    };
+
+    const INITIAL_STUDENTS = [
+      { id: "66001", prefix: "นาย", firstName: "กิตติศักดิ์", lastName: "เจริญสุข", classRoom: "ม.4/1", number: "1", preMidterm: 28, midterm: 18, postMidterm: 19, final: 26 },
+      { id: "66002", prefix: "นางสาว", firstName: "ชลธิชา", lastName: "อนันตชัย", classRoom: "ม.4/1", number: "2", preMidterm: 26, midterm: 17, postMidterm: 18, final: 24 },
+      { id: "66003", prefix: "นาย", firstName: "ณัฐพงษ์", lastName: "วงศ์สว่าง", classRoom: "ม.4/1", number: "3", preMidterm: 24, midterm: 15, postMidterm: 16, final: 22 },
+      { id: "66004", prefix: "นางสาว", firstName: "ธนพร", lastName: "ศรีสุข", classRoom: "ม.4/1", number: "4", preMidterm: 22, midterm: 14, postMidterm: 15, final: 21 },
+      { id: "66005", prefix: "นาย", firstName: "ปกรณ", lastName: "มีมงคล", classRoom: "ม.4/1", number: "5", preMidterm: 20, midterm: 13, postMidterm: 14, final: 20 },
+      { id: "66006", prefix: "นางสาว", firstName: "ปิยะดา", lastName: "บุญครอง", classRoom: "ม.4/1", number: "6", preMidterm: 18, midterm: 12, postMidterm: 13, final: 19 },
+      { id: "66007", prefix: "นาย", firstName: "ภานุพงศ์", lastName: "เลิศปัญญา", classRoom: "ม.4/1", number: "7", preMidterm: 17, midterm: 11, postMidterm: 12, final: 17 },
+      { id: "66008", prefix: "นางสาว", firstName: "วรันธร", lastName: "รัตนเพชร", classRoom: "ม.4/1", number: "8", preMidterm: 16, midterm: 10, postMidterm: 11, final: 15 },
+      { id: "66009", prefix: "นาย", firstName: "ศุภกิตติ์", lastName: "สุขเกษม", classRoom: "ม.4/1", number: "9", preMidterm: 13, midterm: 8, postMidterm: 10, final: 12 },
+      { id: "66010", prefix: "นางสาว", firstName: "อารียา", lastName: "อินทร์แก้ว", classRoom: "ม.4/1", number: "10", preMidterm: 29, midterm: 19, postMidterm: 20, final: 27 },
+
+      { id: "66011", prefix: "นาย", firstName: "กฤษดา", lastName: "พัฒนกุล", classRoom: "ม.4/2", number: "1", preMidterm: 27, midterm: 18, postMidterm: 18, final: 25 },
+      { id: "66012", prefix: "นางสาว", firstName: "จิราพร", lastName: "แก้วมณี", classRoom: "ม.4/2", number: "2", preMidterm: 25, midterm: 16, postMidterm: 17, final: 23 },
+      { id: "66013", prefix: "นาย", firstName: "ชยพล", lastName: "ธรรมคุณ", classRoom: "ม.4/2", number: "3", preMidterm: 23, midterm: 15, postMidterm: 16, final: 22 },
+      { id: "66014", prefix: "นางสาว", firstName: "ณิชารีย์", lastName: "พิพัฒน์", classRoom: "ม.4/2", number: "4", preMidterm: 21, midterm: 14, postMidterm: 15, final: 20 },
+      { id: "66015", prefix: "นาย", firstName: "ทศพล", lastName: "เรืองเดช", classRoom: "ม.4/2", number: "5", preMidterm: 19, midterm: 13, postMidterm: 14, final: 19 },
+      { id: "66016", prefix: "นางสาว", firstName: "นภัสสร", lastName: "จินดาพงษ์", classRoom: "ม.4/2", number: "6", preMidterm: 18, midterm: 12, postMidterm: 12, final: 18 },
+      { id: "66017", prefix: "นาย", firstName: "ปรเมศวร์", lastName: "โชคดี", classRoom: "ม.4/2", number: "7", preMidterm: 16, midterm: 11, postMidterm: 11, final: 17 },
+      { id: "66018", prefix: "นางสาว", firstName: "ปัณฑิตา", lastName: "ทองแท้", classRoom: "ม.4/2", number: "8", preMidterm: 15, midterm: 10, postMidterm: 10, final: 15 },
+      { id: "66019", prefix: "นาย", firstName: "พงศกร", lastName: "มั่นคง", classRoom: "ม.4/2", number: "9", preMidterm: 14, midterm: 9, postMidterm: 10, final: 14 },
+      { id: "66020", prefix: "นางสาว", firstName: "ภัทรวดี", lastName: "วิเศษสมิต", classRoom: "ม.4/2", number: "10", preMidterm: 28, midterm: 19, postMidterm: 19, final: 26 }
+    ];
+
+    function calculateGrade(totalScore, scale = DEFAULT_SETTINGS.gradeScale) {
+      const score = Math.round(Number(totalScore) || 0);
+      const sortedScale = [...scale].sort((a, b) => b.min - a.min);
+      for (const tier of sortedScale) {
+        if (score >= tier.min) return tier;
+      }
+      return sortedScale[sortedScale.length - 1] || { grade: "0", label: "ไม่ผ่าน", color: "#ef4444" };
+    }
+
+    function calculateTotalScore(student) {
+      return (Number(student.preMidterm) || 0) + (Number(student.midterm) || 0) + (Number(student.postMidterm) || 0) + (Number(student.final) || 0);
+    }
+
+    function calculateTargetScoreNeeded(student, targetGradeValue, settings = DEFAULT_SETTINGS) {
+      const currentAccumulated = (Number(student.preMidterm) || 0) + (Number(student.midterm) || 0) + (Number(student.postMidterm) || 0);
+      const finalMax = Number(settings.weights.final) || 30;
+      const targetTier = settings.gradeScale.find(t => t.grade === targetGradeValue);
+      if (!targetTier) return null;
+
+      const scoreNeeded = targetTier.min - currentAccumulated;
+      if (scoreNeeded <= 0) {
+        return { status: "achieved", needed: 0, text: "คะแนนสะสมของคุณผ่านเกณฑ์เกรดนี้แล้ว!" };
+      } else if (scoreNeeded <= finalMax) {
+        return { status: "possible", needed: scoreNeeded, finalMax, text: `ต้องทำคะแนนสอบปลายภาคอย่างน้อย ${scoreNeeded} จาก ${finalMax} คะแนน` };
+      } else {
+        return { status: "impossible", needed: scoreNeeded, finalMax, text: `คะแนนสะสมก่อนปลายภาคไม่เพียงพอต่อเกรดนี้ (ขาด ${scoreNeeded} คะแนน)` };
+      }
+    }
+
+    // Print Slip Component
+    function PrintSlip({ student, settings }) {
+      if (!student) return null;
+      const totalScore = calculateTotalScore(student);
+      const gradeInfo = calculateGrade(totalScore, settings.gradeScale);
+
+      return (
+        <div className="print-only" style={{ padding: '2rem', fontFamily: 'Prompt, sans-serif', color: '#000' }}>
+          <div style={{ textAlign: 'center', borderBottom: '2px solid #000', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
+            <h1 style={{ fontSize: '1.75rem', fontWeight: 'bold', margin: 0 }}>{settings.schoolName}</h1>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 'normal', margin: '4px 0' }}>ใบรายงานผลการเรียนและคะแนนเก็บประจำวิชา</h2>
+            <p style={{ fontSize: '0.95rem', margin: 0 }}>ภาคเรียนที่ 1 ปีการศึกษา {settings.academicYear} | รายวิชา: {settings.subjectName}</p>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem', fontSize: '1.05rem' }}>
+            <div><strong>ชื่อ-นามสกุล:</strong> {student.prefix}{student.firstName} {student.lastName}</div>
+            <div><strong>รหัสนักเรียน:</strong> {student.id}</div>
+            <div><strong>ระดับชั้น:</strong> {student.classRoom}</div>
+            <div><strong>เลขที่:</strong> {student.number}</div>
+          </div>
+
+          <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '2rem', textAlign: 'left' }}>
+            <thead>
+              <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '2px solid #000' }}>
+                <th style={{ padding: '8px 12px', border: '1px solid #cbd5e1' }}>หมวดหมู่คะแนน</th>
+                <th style={{ padding: '8px 12px', border: '1px solid #cbd5e1', textAlign: 'center' }}>คะแนนเต็ม</th>
+                <th style={{ padding: '8px 12px', border: '1px solid #cbd5e1', textAlign: 'center' }}>คะแนนที่ได้</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style={{ padding: '8px 12px', border: '1px solid #cbd5e1' }}>1. คะแนนเก็บก่อนกลางภาค</td>
+                <td style={{ padding: '8px 12px', border: '1px solid #cbd5e1', textAlign: 'center' }}>{settings.weights.preMidterm}</td>
+                <td style={{ padding: '8px 12px', border: '1px solid #cbd5e1', textAlign: 'center', fontWeight: 'bold' }}>{student.preMidterm}</td>
+              </tr>
+              <tr>
+                <td style={{ padding: '8px 12px', border: '1px solid #cbd5e1' }}>2. คะแนนสอบกลางภาค</td>
+                <td style={{ padding: '8px 12px', border: '1px solid #cbd5e1', textAlign: 'center' }}>{settings.weights.midterm}</td>
+                <td style={{ padding: '8px 12px', border: '1px solid #cbd5e1', textAlign: 'center', fontWeight: 'bold' }}>{student.midterm}</td>
+              </tr>
+              <tr>
+                <td style={{ padding: '8px 12px', border: '1px solid #cbd5e1' }}>3. คะแนนเก็บหลังกลางภาค</td>
+                <td style={{ padding: '8px 12px', border: '1px solid #cbd5e1', textAlign: 'center' }}>{settings.weights.postMidterm}</td>
+                <td style={{ padding: '8px 12px', border: '1px solid #cbd5e1', textAlign: 'center', fontWeight: 'bold' }}>{student.postMidterm}</td>
+              </tr>
+              <tr>
+                <td style={{ padding: '8px 12px', border: '1px solid #cbd5e1' }}>4. คะแนนสอบปลายภาค</td>
+                <td style={{ padding: '8px 12px', border: '1px solid #cbd5e1', textAlign: 'center' }}>{settings.weights.final}</td>
+                <td style={{ padding: '8px 12px', border: '1px solid #cbd5e1', textAlign: 'center', fontWeight: 'bold' }}>{student.final}</td>
+              </tr>
+              <tr style={{ backgroundColor: '#f8fafc', fontWeight: 'bold' }}>
+                <td style={{ padding: '10px 12px', border: '2px solid #000' }}>รวมคะแนนทั้งสิ้น</td>
+                <td style={{ padding: '10px 12px', border: '2px solid #000', textAlign: 'center' }}>100</td>
+                <td style={{ padding: '10px 12px', border: '2px solid #000', textAlign: 'center', fontSize: '1.2rem' }}>{totalScore}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style={{ border: '2px solid #000', padding: '1rem 1.5rem', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3rem' }}>
+            <div>
+              <div style={{ fontSize: '1rem', color: '#475569' }}>ระดับผลการเรียนที่ได้ (Grade)</div>
+              <div style={{ fontSize: '1.1rem' }}>เกณฑ์ประเมิน: {gradeInfo.label}</div>
+            </div>
+            <div style={{ fontSize: '2.5rem', fontWeight: 'bold', border: '2px solid #000', padding: '0.2rem 1.5rem', borderRadius: '6px' }}>
+              {gradeInfo.grade}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Student View Component
+    function StudentView({ students, settings }) {
+      const [searchId, setSearchId] = useState('');
+      const [activeStudent, setActiveStudent] = useState(null);
+      const [targetGrade, setTargetGrade] = useState('4.0');
+      const [searchError, setSearchError] = useState('');
+
+      const handleSearch = (e) => {
+        e?.preventDefault();
+        const query = searchId.trim();
+        if (!query) {
+          setSearchError('กรุณากรอกรหัสนักเรียน');
+          return;
+        }
+
+        const found = students.find(s => s.id === query || (s.firstName + ' ' + s.lastName).includes(query));
+        if (found) {
+          setActiveStudent(found);
+          setSearchError('');
+        } else {
+          setActiveStudent(null);
+          setSearchError(`ไม่พบข้อมูลรหัสนักเรียน "${query}" ในระบบ`);
+        }
+      };
+
+      const handleQuickTagClick = (id) => {
+        setSearchId(id);
+        const found = students.find(s => s.id === id);
+        if (found) {
+          setActiveStudent(found);
+          setSearchError('');
+        }
+      };
+
+      const totalScore = activeStudent ? calculateTotalScore(activeStudent) : 0;
+      const gradeInfo = activeStudent ? calculateGrade(totalScore, settings.gradeScale) : null;
+      const targetAdvisor = activeStudent ? calculateTargetScoreNeeded(activeStudent, targetGrade, settings) : null;
+
+      return (
+        <div>
+          <div className="glass-card search-card no-print">
+            <h1 className="search-title">🎓 ระบบดูคะแนนนักเรียน</h1>
+            <p className="search-desc">กรอกรหัสนักเรียนเพื่อตรวจสอบคะแนนเก็บ คะแนนสอบ และเกรดประจำวิชา</p>
+
+            <form onSubmit={handleSearch} className="search-input-group">
+              <input
+                type="text"
+                className="search-input"
+                placeholder="กรอกรหัสนักเรียน (เช่น 66001)"
+                value={searchId}
+                onChange={(e) => setSearchId(e.target.value)}
+              />
+              <button type="submit" className="btn-primary">🔍 ค้นหา</button>
+            </form>
+
+            {searchError && <div style={{ color: 'var(--accent-rose)', marginTop: '1rem', fontWeight: '500' }}>{searchError}</div>}
+
+            <div className="quick-tags">
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>ตัวอย่างรหัสทดลองกด:</span>
+              {students.slice(0, 5).map(s => (
+                <button key={s.id} className="tag-badge" onClick={() => handleQuickTagClick(s.id)}>
+                  {s.id} ({s.firstName})
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {activeStudent && (
+            <div className="student-dashboard">
+              <PrintSlip student={activeStudent} settings={settings} />
+
+              <div className="glass-card student-profile-header no-print">
+                <div className="student-info-meta">
+                  <h2>{activeStudent.prefix}{activeStudent.firstName} {activeStudent.lastName}</h2>
+                  <div className="student-sub-info">
+                    <span><strong>รหัสนักเรียน:</strong> {activeStudent.id}</span>
+                    <span>•</span>
+                    <span><strong>ระดับชั้น:</strong> {activeStudent.classRoom}</span>
+                    <span>•</span>
+                    <span><strong>เลขที่:</strong> {activeStudent.number}</span>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                  <div className={`grade-badge-huge ${gradeInfo.badgeClass}`}>
+                    <div className="grade-val">{gradeInfo.grade}</div>
+                    <div className="grade-lbl">{gradeInfo.label}</div>
+                  </div>
+                  <button className="btn-secondary" onClick={() => window.print()}>🖨️ พิมพ์ / บันทึก PDF</button>
+                </div>
+              </div>
+
+              <div className="scores-grid no-print">
+                <div className="glass-card score-card">
+                  <div className="score-title">1. คะแนนเก็บก่อนกลางภาค</div>
+                  <div className="score-val-row">
+                    <span className="score-big">{activeStudent.preMidterm}</span>
+                    <span className="score-max">/ {settings.weights.preMidterm}</span>
+                  </div>
+                  <div className="progress-bar-bg">
+                    <div className="progress-bar-fill" style={{ width: `${(activeStudent.preMidterm / settings.weights.preMidterm) * 100}%` }}></div>
+                  </div>
+                </div>
+
+                <div className="glass-card score-card">
+                  <div className="score-title">2. คะแนนสอบกลางภาค</div>
+                  <div className="score-val-row">
+                    <span className="score-big">{activeStudent.midterm}</span>
+                    <span className="score-max">/ {settings.weights.midterm}</span>
+                  </div>
+                  <div className="progress-bar-bg">
+                    <div className="progress-bar-fill" style={{ width: `${(activeStudent.midterm / settings.weights.midterm) * 100}%` }}></div>
+                  </div>
+                </div>
+
+                <div className="glass-card score-card">
+                  <div className="score-title">3. คะแนนเก็บหลังกลางภาค</div>
+                  <div className="score-val-row">
+                    <span className="score-big">{activeStudent.postMidterm}</span>
+                    <span className="score-max">/ {settings.weights.postMidterm}</span>
+                  </div>
+                  <div className="progress-bar-bg">
+                    <div className="progress-bar-fill" style={{ width: `${(activeStudent.postMidterm / settings.weights.postMidterm) * 100}%` }}></div>
+                  </div>
+                </div>
+
+                <div className="glass-card score-card">
+                  <div className="score-title">4. คะแนนสอบปลายภาค</div>
+                  <div className="score-val-row">
+                    <span className="score-big">{activeStudent.final}</span>
+                    <span className="score-max">/ {settings.weights.final}</span>
+                  </div>
+                  <div className="progress-bar-bg">
+                    <div className="progress-bar-fill" style={{ width: `${(activeStudent.final / settings.weights.final) * 100}%` }}></div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="glass-card target-advisor-card no-print">
+                <div className="advisor-header">
+                  <div className="advisor-icon">🎯</div>
+                  <div>
+                    <h3 style={{ fontSize: '1.1rem', fontWeight: '700' }}>ระบบช่วยวางแผนเป้าหมายเกรด (Grade Target Advisor)</h3>
+                    <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>คำนวณคะแนนสอบปลายภาคที่ต้องทำเพิ่มเติมเพื่อคว้าเกรดเป้าหมาย</p>
+                  </div>
+                </div>
+
+                <div className="target-select-row">
+                  <label style={{ fontWeight: '600', fontSize: '0.9rem' }}>เลือกเกรดที่ตั้งเป้าหมาย:</label>
+                  <select className="select-box" value={targetGrade} onChange={(e) => setTargetGrade(e.target.value)}>
+                    {settings.gradeScale.map(tier => (
+                      <option key={tier.grade} value={tier.grade}>เกรด {tier.grade} ({tier.label} - ขั้นต่ำ {tier.min} คะแนน)</option>
+                    ))}
+                  </select>
+                </div>
+
+                {targetAdvisor && (
+                  <div className="advisor-status-box" style={{
+                    borderColor: targetAdvisor.status === 'achieved' ? 'var(--accent-emerald)' : targetAdvisor.status === 'possible' ? 'var(--accent-amber)' : 'var(--accent-rose)'
+                  }}>
+                    <div style={{ fontWeight: 'bold', color: targetAdvisor.status === 'achieved' ? 'var(--accent-emerald)' : targetAdvisor.status === 'possible' ? 'var(--accent-amber)' : 'var(--accent-rose)' }}>
+                      {targetAdvisor.text}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // Teacher View Component
+    function TeacherView({ students, setStudents, settings, onOpenSettings }) {
+      const [pinInput, setPinInput] = useState('');
+      const [isUnlocked, setIsUnlocked] = useState(false);
+      const [pinError, setPinError] = useState('');
+      const [selectedClass, setSelectedClass] = useState('ALL');
+      const [searchFilter, setSearchFilter] = useState('');
+
+      const handleUnlock = (e) => {
+        e.preventDefault();
+        if (pinInput === settings.teacherPin) {
+          setIsUnlocked(true);
+          setPinError('');
+        } else {
+          setPinError('รหัสผ่าน PIN ไม่ถูกต้อง (รหัสผ่านเริ่มต้นคือ 1234)');
+        }
+      };
+
+      const filteredStudents = students.filter(s => {
+        const matchClass = selectedClass === 'ALL' || s.classRoom === selectedClass;
+        const matchSearch = searchFilter === '' || s.id.includes(searchFilter) || (s.firstName + ' ' + s.lastName).toLowerCase().includes(searchFilter.toLowerCase());
+        return matchClass && matchSearch;
+      });
+
+      const handleScoreChange = (id, field, value) => {
+        const numVal = Math.max(0, Number(value) || 0);
+        const updated = students.map(s => s.id === id ? { ...s, [field]: numVal } : s);
+        setStudents(updated);
+      };
+
+      const exportToCSV = () => {
+        const headers = ['รหัสนักเรียน', 'คำนำหน้า', 'ชื่อ', 'นามสกุล', 'ชั้น', 'เลขที่', 'ก่อนกลางภาค', 'กลางภาค', 'หลังกลางภาค', 'ปลายภาค', 'รวมคะแนน', 'เกรด'];
+        const rows = filteredStudents.map(s => {
+          const total = calculateTotalScore(s);
+          const grade = calculateGrade(total, settings.gradeScale).grade;
+          return [s.id, s.prefix, s.firstName, s.lastName, s.classRoom, s.number, s.preMidterm, s.midterm, s.postMidterm, s.final, total, grade];
+        });
+        const csvContent = '\uFEFF' + [headers, ...rows].map(e => e.join(',')).join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `รายงานคะแนน_${selectedClass}_โรงเรียนธัญบุรี.csv`;
+        link.click();
+      };
+
+      const totalCount = filteredStudents.length;
+      const totals = filteredStudents.map(s => calculateTotalScore(s));
+      const avgScore = totalCount > 0 ? (totals.reduce((a, b) => a + b, 0) / totalCount).toFixed(1) : 0;
+      const maxScore = totalCount > 0 ? Math.max(...totals) : 0;
+      const minScore = totalCount > 0 ? Math.min(...totals) : 0;
+      const passCount = filteredStudents.filter(s => calculateTotalScore(s) >= 50).length;
+      const passRate = totalCount > 0 ? ((passCount / totalCount) * 100).toFixed(0) : 0;
+
+      const gradeCounts = {};
+      settings.gradeScale.forEach(tier => { gradeCounts[tier.grade] = 0; });
+      filteredStudents.forEach(s => {
+        const g = calculateGrade(calculateTotalScore(s), settings.gradeScale).grade;
+        if (gradeCounts[g] !== undefined) gradeCounts[g]++;
+      });
+
+      const classList = Array.from(new Set(students.map(s => s.classRoom))).sort();
+
+      if (!isUnlocked) {
+        return (
+          <div className="glass-card search-card" style={{ maxWidth: '450px' }}>
+            <div className="brand-icon" style={{ margin: '0 auto 1.25rem auto', width: '54px', height: '54px' }}>🔒</div>
+            <h2 className="search-title">เข้าสู่ระบบครูผู้สอน</h2>
+            <p className="search-desc">กรอกรหัส PIN เพื่อเข้าถึงระบบจัดการคะแนนและตัดเกรด</p>
+            <form onSubmit={handleUnlock} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <input
+                type="password"
+                className="search-input"
+                placeholder="กรอกรหัสผ่าน PIN (เริ่มต้น: 1234)"
+                value={pinInput}
+                onChange={(e) => setPinInput(e.target.value)}
+                autoFocus
+              />
+              {pinError && <div style={{ color: 'var(--accent-rose)', fontSize: '0.875rem' }}>{pinError}</div>}
+              <button type="submit" className="btn-primary" style={{ justifyContent: 'center' }}>🔓 ปลดล็อกระบบ</button>
+            </form>
+          </div>
+        );
+      }
+
+      return (
+        <div>
+          <div className="teacher-header">
+            <div>
+              <h2 style={{ fontSize: '1.5rem', fontWeight: '700' }}>👥 ระบบจัดการคะแนนและตัดเกรดครูผู้สอน</h2>
+              <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>แก้ไขคะแนนนักเรียน, คำนวณเกรดอัตโนมัติ, และซิงค์ข้อมูลกับ Google Sheet</p>
+            </div>
+            <div className="class-filter-bar">
+              <button className="btn-secondary" onClick={exportToCSV}>📥 ส่งออก CSV</button>
+              <button className="btn-secondary" onClick={onOpenSettings}>⚙️ ตั้งค่า / ซิงค์ Sheets</button>
+            </div>
+          </div>
+
+          <div className="scores-grid" style={{ marginBottom: '1.5rem' }}>
+            <div className="glass-card score-card">
+              <div className="score-title">จำนวนนักเรียนทั้งหมด</div>
+              <div className="score-big">{totalCount} <span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>คน</span></div>
+            </div>
+            <div className="glass-card score-card">
+              <div className="score-title">คะแนนเฉลี่ยคลาส (Mean)</div>
+              <div className="score-big">{avgScore} <span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>/ 100</span></div>
+            </div>
+            <div className="glass-card score-card">
+              <div className="score-title">คะแนนสูงสุด / ต่ำสุด</div>
+              <div className="score-big">{maxScore} <span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>/ {minScore}</span></div>
+            </div>
+            <div className="glass-card score-card">
+              <div className="score-title">อัตราการผ่านเกณฑ์ (Pass Rate)</div>
+              <div className="score-big" style={{ color: 'var(--accent-emerald)' }}>{passRate}%</div>
+            </div>
+          </div>
+
+          <div className="glass-card" style={{ padding: '1.5rem', marginBottom: '1.5rem' }}>
+            <h3 style={{ fontSize: '1rem', fontWeight: '700', marginBottom: '1rem' }}>📊 แผนภูมิแสดงการกระจายตัวของเกรดในคลาส (Grade Distribution)</h3>
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: '1rem', height: '140px', paddingTop: '1rem', borderBottom: '1px solid var(--border-color)' }}>
+              {settings.gradeScale.map(tier => {
+                const count = gradeCounts[tier.grade] || 0;
+                const heightPercent = totalCount > 0 ? (count / totalCount) * 100 : 0;
+                return (
+                  <div key={tier.grade} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '4px', color: tier.color }}>{count}</div>
+                    <div style={{ width: '80%', height: `${Math.max(heightPercent, 6)}%`, backgroundColor: tier.color, borderRadius: '4px 4px 0 0', opacity: 0.85 }}></div>
+                    <div style={{ fontSize: '0.75rem', fontWeight: '600', marginTop: '6px' }}>เกรด {tier.grade}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="glass-card" style={{ padding: '1rem 1.5rem', marginBottom: '1rem', display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+              <label style={{ fontSize: '0.9rem', fontWeight: '600' }}>เลือกห้องเรียน:</label>
+              <select className="select-box" value={selectedClass} onChange={(e) => setSelectedClass(e.target.value)}>
+                <option value="ALL">ทุกห้องเรียน (รวมทั้งหมด)</option>
+                {classList.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+              <input
+                type="text"
+                className="search-input"
+                placeholder="ค้นหาชื่อ หรือ รหัสนักเรียน..."
+                style={{ padding: '0.5rem 1rem', fontSize: '0.9rem', width: '220px' }}
+                value={searchFilter}
+                onChange={(e) => setSearchFilter(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="table-responsive">
+            <table className="grade-table">
+              <thead>
+                <tr>
+                  <th>รหัส</th>
+                  <th>ชื่อ-นามสกุล</th>
+                  <th>ห้อง</th>
+                  <th>เลขที่</th>
+                  <th>ก่อนกลางภาค ({settings.weights.preMidterm})</th>
+                  <th>กลางภาค ({settings.weights.midterm})</th>
+                  <th>หลังกลางภาค ({settings.weights.postMidterm})</th>
+                  <th>ปลายภาค ({settings.weights.final})</th>
+                  <th>รวม (100)</th>
+                  <th>เกรด</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredStudents.map(s => {
+                  const total = calculateTotalScore(s);
+                  const gradeInfo = calculateGrade(total, settings.gradeScale);
+                  return (
+                    <tr key={s.id}>
+                      <td style={{ fontWeight: '600' }}>{s.id}</td>
+                      <td>{s.prefix}{s.firstName} {s.lastName}</td>
+                      <td>{s.classRoom}</td>
+                      <td>{s.number}</td>
+                      <td><input type="number" className="score-edit-input" value={s.preMidterm} onChange={(e) => handleScoreChange(s.id, 'preMidterm', e.target.value)} /></td>
+                      <td><input type="number" className="score-edit-input" value={s.midterm} onChange={(e) => handleScoreChange(s.id, 'midterm', e.target.value)} /></td>
+                      <td><input type="number" className="score-edit-input" value={s.postMidterm} onChange={(e) => handleScoreChange(s.id, 'postMidterm', e.target.value)} /></td>
+                      <td><input type="number" className="score-edit-input" value={s.final} onChange={(e) => handleScoreChange(s.id, 'final', e.target.value)} /></td>
+                      <td style={{ fontWeight: '700', fontSize: '1.05rem' }}>{total}</td>
+                      <td><span className={`tag-badge ${gradeInfo.badgeClass}`} style={{ fontWeight: 'bold' }}>{gradeInfo.grade}</span></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    // Main App Component
+    function App() {
+      const [activeMode, setActiveMode] = useState('student');
+      const [theme, setTheme] = useState('dark');
+      const [students, setStudents] = useState(INITIAL_STUDENTS);
+      const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+
+      useEffect(() => {
+        document.documentElement.setAttribute('data-theme', theme);
+      }, [theme]);
+
+      return (
+        <div className="app-container">
+          <header className="navbar no-print">
+            <div className="nav-brand">
+              <div className="brand-icon">🎓</div>
+              <div>
+                <div className="brand-title">{settings.schoolName}</div>
+                <div className="brand-subtitle">ระบบตรวจสอบคะแนน & ตัดเกรดประจำวิชา</div>
+              </div>
+            </div>
+
+            <div className="nav-controls">
+              <div className="mode-switcher">
+                <button className={`mode-btn ${activeMode === 'student' ? 'active' : ''}`} onClick={() => setActiveMode('student')}>👨‍🎓 นักเรียน</button>
+                <button className={`mode-btn ${activeMode === 'teacher' ? 'active' : ''}`} onClick={() => setActiveMode('teacher')}>👩‍🏫 ครูผู้สอน</button>
+              </div>
+
+              <button className="icon-btn" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}>
+                {theme === 'dark' ? '☀️' : '🌙'}
+              </button>
+            </div>
+          </header>
+
+          <main className="main-content">
+            {activeMode === 'student' ? (
+              <StudentView students={students} settings={settings} />
+            ) : (
+              <TeacherView students={students} setStudents={setStudents} settings={settings} />
+            )}
+          </main>
+
+          <footer className="no-print" style={{ textAlign: 'center', padding: '1.5rem', fontSize: '0.8rem', color: 'var(--text-secondary)', borderTop: '1px solid var(--border-color)', marginTop: 'auto' }}>
+            <div>{settings.schoolName} | ระบบตรวจสอบคะแนนและตัดเกรดประจำวิชา ({settings.subjectName})</div>
+          </footer>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
